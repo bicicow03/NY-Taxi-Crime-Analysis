@@ -3,7 +3,7 @@
 - StudentID: 1307213
 
 
-**Research Goal:** My research goal is explore the impact of Crime on Taxi Demand in NYC analyzing the Relationship Between Crime Rates and Taxi Trip
+**Research Goal:** My research goal is explore the impact of Crime on Taxi Demand in NYC by analyzing the Relationship Between Crime Rates and Taxi Trip
 
 Note books were run on windows with WSL2 and Ubunto using PySpark in VSCode, to run the Notebooks:
 1. Load data from APIs with these notebooks for the landing zone: crime_load.ipynb, tlc_and_zones_load.ipynb, weather_loading.ipynb
