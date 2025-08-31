@@ -3,3 +3,5 @@ To run the Notebooks:
 2. Preprocess data by loading these notebooks for Raw data zone: crime_preprocessing.ipynb, tlc_preprocessing.ipynb
 3. Final data for analysis and modeling: tlc_preprocessing2.ipynb
 4. Run the rest in any order: borough_analysys.ipynb, demand_analysis.ipynb, modeling.ipynb
+
+Note: Not all plots were used in the report
