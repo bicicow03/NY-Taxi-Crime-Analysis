@@ -255,11 +255,11 @@ Assumptions:
             \toprule
             & \multicolumn{3}{c}{\textbf{MAE}} \\ 
             \textbf{Borough} & \textbf{LR} & \textbf{RFR} & \textbf{GBTR} \\ \midrule
-            Manhattan     & 47.74 & 42.84 & 31.93 \\
-            Queens        & 40.97 & 14.05 & 8.34  \\
-            Brooklyn      & 62.79 & 6.61  & 3.42  \\
-            Bronx         & 23.28 & 4.93  & 5.21  \\
-            Staten Island & 17.39 & 5.23  & 3.58  \\
+            Manhattan     & 47.00 & 37.27 & 28.45 \\
+            Queens        & 35.98 & 9.87 & 6.09  \\
+            Brooklyn      & 56.83 & 4.05  & 1.24  \\
+            Bronx         & 23.01 & 2.48  & 1.70  \\
+            Staten Island & 22.02 & 3.14  & 2.25  \\
             \bottomrule
         \end{tabular}
         \caption{Performance of the models on the test set}
@@ -276,23 +276,24 @@ Turning to our Random Forest Regressor model, we see significant improvements to
 From Table~\ref{tab:mae_performance}, Gradient Boosting Tree model outperforms all other models and improves in prediction in all boroughs, indicating powerful models are needed to fully capture the high dimensional and complex relationships within the data. This is evident in Figure~\ref{fig:model_predictions}, where we can see the model able to capture low and high demand hours and trends of data with significantly lower MAE's for most boroughs in Table~\ref{tab:mae_performance}.
 
 \subsection{Feature Importance} 
-\begin{table}[H]
-\centering
-\caption{Top 5 Feature Importances for Random Forest and GBTR Model}
 
+\begin{table}[h]
+\centering
+\caption{Most Influential Features in Random Forest and GBT Models}
 \begin{tabular}{lcc}
 \toprule
-\textbf{Feature} & \textbf{Random Forest} & \textbf{GBTR} \\
+\textbf{Feature} & \textbf{Random Forest} & \textbf{GBT} \\
 \midrule
-pickup\_borough\_idx   & 0.3652 & 0.1649 \\
-felony\_percentage     & 0.2098 & 0.2254 \\
-total\_crime\_at\_zone & 0.1814 & 0.2259 \\
-pickup\_hour\_sin       & 0.1070 & 0.0867 \\
-PULocationID           & 0.0890 & 0.2137 \\
+pickup\_zone          & 0.4311 & 0.4458 \\
+pickup\_borough\   & 0.2032 & 0.0233 \\
+pickup\_hour\_sin      & 0.1093 & 0.1193 \\
+felony\_percentage     & 0.1060 & 0.1420 \\
+total\_crime\_at\_zone & 0.1054 & 0.1459 \\
 \bottomrule
-\label{tab:feature_importances_top5}
 \end{tabular}
+\label{tab:feature_importances_top5}
 \end{table}
+
 
 After training, we evaluated feature importance to understand which factors most influenced demand predictions. As shown in Table~\ref{tab:feature_importances_top5}, the results supports our analysis with all significant and important features for both models being location and crime variables in the prediction of demand. This indicates that the models needed those variables to effectively capture the complex relationship between taxi demand and crime in different boroughs.
 
@@ -308,7 +309,7 @@ After training, we evaluated feature importance to understand which factors most
 
 \section{Conclusion}
 
- In this report, we uncovered the unique and complex relationship between crime and taxi demands by analyzing each borough separately with the utilization of external crime data. With this approach, the GBTR model performed exceptionally with an overall MAE of 18.77 while successfully capturing the broader trends of data. Furthermore, the inclusion of weather data helped make predictions more realistic for potential real-world use cases.
+ In this report, we uncovered the unique and complex relationship between crime and taxi demands by analyzing each borough separately with the utilization of external crime data. With this approach, the GBTR model performed exceptionally with an overall MAE of 16.02 while successfully capturing the broader trends of data. Furthermore, the inclusion of weather data helped make predictions more realistic for potential real-world use cases.
 
  For future improvements, TLC may consider developing separate models for each borough to more accurately capture their unique relationships with crime and demand, enhancing both demand prediction and crime risk recommendations. Additionally, expanding crime data to include the most recent months could help identify significant shifts or pattern in crime for specific zones, for more accurate real-time assessment of safety levels.
 
