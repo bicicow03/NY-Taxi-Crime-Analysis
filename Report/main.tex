@@ -1,0 +1,323 @@
+% Setup - do not change
+\documentclass[11pt]{article}
+\usepackage[top=0.9in, left=0.9in, bottom=0.9in, right=0.9in]{geometry} 
+\usepackage{parskip}
+
+\usepackage[english]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amsthm,amssymb,graphicx,pdfpages,lipsum,hyperref}
+\usepackage[none]{hyphenat}
+\usepackage{csquotes}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{booktabs}
+
+
+\setlength\parindent{0pt}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% add other packages here if required
+
+%% Bibliography are specified in this file. You can also choose inline bib style if you want to. But make sure your citation style is consistent (and proper)
+% For more details on citation: https://library.unimelb.edu.au/recite
+\usepackage[sorting = none]{biblatex}
+\addbibresource{references.bib}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% the '%' symbol denotes comments
+
+% Begin document creation
+% DELETE THE \lipsum PLACEHOLDERS WHEN YOU BEGIN
+\title{\textbf{Impact of Crime on Taxi Demand in NYC} \\ Analyzing the Relationship Between Crime Rates and Taxi Trip Patterns}
+\author{
+Pham Xuan Bach \\
+Student ID: 1307213 \\
+%% Replace the link with your github repo
+% 1. Remember to escape underscore (\_) in the link.
+% 2. Remember to include the commit you want to submit in the link
+\href{https://github.com/MAST30034-AppliedDataScience/project-1-individual-dinokiller03.git}{Github repo with commit}
+}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+
+The post effects COVID 19 pandemic on an economic and social level were devastating worldwide. It led to severe recession, job losses, and business closures, while also worsening mental health and disrupting education worldwide \cite{britishacademy}.  All these factors led to negative shifts in crime in NYC from 2019 upto 2023 where major crime increased by more than 30\% compared to pre-covid levels  \cite{vitalcity_crime2024}.  It is hence the responsibly of the TLC to help and support taxi drivers by updating or creating new policies and regulations to ensure drivers safety and help maximize profits. 
+
+This study will explore the relationship between crime and demand behaviors across different zones and boroughs and will utilize multiple machine learning models to help predict hourly demand of taxi trips. Through this,  the TLC can better understand taxi drivers behaviors as well as taxi demand in different zones with varying crim rates. The results will not only help predict demand to maximise profit for taxi drivers but also assist the TLC in targeting specific hot points of crime to warn drivers and ensure the safety of both consumers and drivers. 
+
+The TLC Trip Record Dataset will be used to analyze the trip data of green and yellow taxis as they are fully regulated by the TLC\cite{TLC_Trip_Record_Data_NYC}. In addition, we'll incorporate the NYPD Complaint Dataset, which includes all reported crimes, and is available on the NYC OpenData website\cite{NYPD_Complaint_Data}. We will consider two competing perspectives. First is that taxi drivers may deliberately avoid zones with higher crime rate which could lead to lower service availability and, consequently, reduced demand in those areas. The second suggest that consumers who are present in high-risk environments(e.g zones with high felony or major crime rates) are more likely to perceive walking and public transport as unsafe and will therefore opt for taxi trips instead, leading to increased demand in those areas. 
+
+We will also incorporate weather data to help simulate real-world conditions, enabling more accurate modeling and predictions.
+
+The timeline of the study will be from January 2024 to August 2024. Overall crime rate for 2024 was not used to avoid data leakage and hence overall distribution and trend crime rates of 2023 was used as a guideline to help predict demand of taxi trips instead.
+
+
+\section{Preprocessing}
+
+
+\subsection{TLC Dataset}
+
+\begin{itemize}
+    \item \textbf{Missing values:} Passenger count, RatecodeID, store and forward trip flag, congestion surcharge, and airport fee.  
+
+    Trips with missing passenger counts were imputed with 1 if the trip distance was valid, i.e., $25 \leq x \leq 100$ miles. Remaining trips with invalid passenger counts were dropped. All other variables were dropped due to irrelavance
+
+
+    \item \textbf{Outliers:}
+    \begin{itemize}
+        \item \textit{Trip distance:} Trips shorter than 0.25 miles were removed, as most people would walk instead \cite{morphocode_five_minute_walk}. Trips over 100 miles were also removed, as the longest single trip in NYC is around 45 miles. We set the maximum valid trip distance to 100 miles for trips covering multiple locations \cite{conferencehouse_to_wakefield_route}.
+        
+        \item \textit{Passenger counts:} Trips with 0 passengers were imputed with 1 if $25 \leq x \leq 100$ miles; the rest were dropped.
+        
+        \item \textit{LocationID:} Trips with invalid LocationIDs violating business rules were dropped, i.e., PULocationID $> 232$.
+    \end{itemize}
+
+
+\end{itemize}
+
+Both Green and Yellow taxi datasets were preprocessed through the same pipeline and then merged. In total, 810,448 ($\approx 3\%$) of original entries were removed.
+
+\subsection{NYC Complaint Dataset}  
+
+The dataset has 35 variables, of which 5 were chosen to help with the study:
+
+\begin{itemize}
+    \item \textbf{Variables:} complaint of crime number, complaint of crime date, category of offence of crime, borough, longitude, and latitude.
+    \item \textbf{Null Values:} borough, latitude, and longitude had null values. However, the number of null values was small (11 rows) and hence these rows were removed.
+\end{itemize}
+
+\subsection{Weather Data}
+
+\begin{itemize}
+    \item \textbf{Variables:} time, temperature 2m, dew point 2m, cloud cover, wind speed 10m, snowfall, and rain.
+\end{itemize}
+
+\subsection{Data Engineering and Data Aggregation}
+
+\begin{itemize}
+    \item \textit{Crime data:}
+    \begin{itemize}
+        \item \textbf{Feature Engineering:} We created total complaints per zone and the percentage of these total complaints that are considered a felony.
+        \item \textbf{Data Aggregation:} Using LocationID (i.e., longitude + latitude) to merge with the taxi trip data.
+    \end{itemize}
+
+    \item \textit{Weather data:} was aggregated using time.
+\end{itemize}
+
+
+\section{Analysis and Geospatial Visualisation}
+
+\begin{figure}[h]
+    \centering
+    \begin{minipage}{0.5\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{demand_map.png}
+        \caption{Log(Total pickups) in NYC}
+        \label{fig:demand_per_zone}
+    \end{minipage}
+    \hspace{0.02\textwidth}
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{{Taxi demand by hour of day}.png}
+        \caption{Average demand per hour of each day}
+        \label{fig:hourly_demand}
+    \end{minipage}
+\end{figure}
+
+
+\subsection{Demand Per Zone}
+From Figure~\ref{fig:demand_per_zone}, we can see a large spread of demand within each zone in New York. Majority of trips are concentrated around Manhattan with some noticable demands around central Brooklyn. This is likely due to Manhatten having a large tourism industry with built in attractions. The noticable demand in Brooklyn is likely explained by its high population density and it's strong nightlife culture.
+
+\subsection{Average hourly demand of Each day}
+From Figure~\ref{fig:hourly_demand}, almost all days have the same cyclic trend in taxi pick up trips with demand increasing from the morning at around 7 a.m, spiking late evening around 6 p.m and then begins to decrease overnight. This alligns with typical travel behaviours as people are likely traveling to work during the early mornings and returning home after work or dinner out late at night. Saturday nights seem to have higher spikes in demand during nightlife hours, whereas other days seems to follow the same pattern of demand, possibly due to people preferring Saturday for night life social and leisure activities.
+
+
+\subsection{Effect of Crime on Zones and Boroughs} 
+
+\begin{figure}[h]
+    \centering
+    \begin{minipage}{0.5\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{crime_map.png}
+        \caption{Total crime in NYC}
+        \label{fig:crime_per_zone}
+    \end{minipage}
+    \hspace{0.02\textwidth}
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{{avg_demand vs avg_total_crime}.png}
+        \caption{Average crime vs Demand for each Borough}
+        \label{fig:avg_demand_crime}
+    \end{minipage}
+\end{figure}
+
+\begin{table}[h]
+    \centering
+    \begin{tabular}{|l|c|}
+        \hline
+        \textbf{Borough} & \textbf{Pearson Correlation} \\
+        \hline
+        Manhattan & -0.0278 \\
+        Brooklyn & 0.0196 \\
+        Queens & -0.2982 \\
+        Bronx & 0.2018 \\
+        Staten Island & -0.0039 \\
+        \hline
+    \end{tabular}
+    \caption{Correlation between total crime and demand by borough}
+    \label{tab:corr_borough}
+\end{table}
+
+
+From Figure~\ref{fig:crime_per_zone}, we have large range of total crime per zone with highest concentration of crime seem to be centered around Brooklyn. In particular East Flatbush/Farragut has a significantly high number of total crime(10810 crimes). This could partially be explained by Farregut having a significantly higher population density of 36,997 people per square mile compared to the NYC average of 28,217 people per sqaure mile\cite{citydata_farragut_brooklyn}. The higher population density can lead to more opportunities for crime, which may partly explain the elevated crime totals in this zone. However, further research of Brooklyn's crime rate in 2023 is needed to fully explain the unusual high crime rate.
+
+[The NYC average population density above is calculated by total number of people in NYC divided by NYC land area: 8,478,072people/300.46 sqaure miles = 28,217 people per sqaure mile \cite{wikipedia_nyc}]
+
+\subsection{Crime Distribution Across Boroughs} 
+
+From Figure~\ref{fig:avg_demand_crime}, ignoring Staten Island as an outlier due to it's geographical separation from the rest of NYC and relatively small population. We can see a promising trend between the average total crime and average demand for each borough with demand decreasing rapidly in a logarithmic fashion as average number of crimes increase. This aligns with expectations, as taxi drivers would want to avoid high crime rate areas, resulting in less pickups in the zone.
+
+However, with further analysis, Table~\ref{tab:corr_borough} shows a large range of correlation between demand and total crime in each borough with none being statistically significant or particularly meaningful. To fully understand this, Figure~\ref{fig:crime_demand_cor_borough} further explores the relationship between demand and total crime for each borough. 
+
+
+\textbf{Relationship between Total Crime and Taxi Demand}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\textwidth]{crime_demand_cor_borough.png}
+    \caption{Crime vs Demand for each Borough}
+    \label{fig:crime_demand_cor_borough}
+\end{figure}
+
+ Manhattan and Brooklyn show a parabola relationship, suggesting a "sweet spot" around zones with 1500 to 3000 total crimes where demand is highest. Demand is lower when total crime rate is either too low or too high.  This pattern is consistent with the fact Mahanttan has a large tourism industry, whereas Brooklyn is known for it's vibrant nightlife culture, resulting in increased frequency of traffic proportionate to the amount of crime. The low demand in low crime zones is likely due them having very few people and hence little crime and demand. Conversely, low demand in high crime zones is likely due drivers avoiding known areas with elevated crime rate. 
+
+Bronx shows little demand compared to other boroughs with hourly demand ranges of 0-30. From researched conducted, Bronx is considered specifically the worse borough for crime and violence\cite{vitalcity_bronx_crime_crisis}. This means that zones in the borough naturally have higher crime rates relative to their population, which may explain the unusual semi positive relationship and overall low demand, since taxi drivers are likely to avoid the areas.
+
+The significant spike in demand observed in Queens is likely due it's major airports, where security is tight with large traffic from traveler entering and leaving the city. Consequently, Queens is hence an outlier to our analysis and should be analyze separately for future improvements to study.
+
+\textbf{Relationship between Felony rate and Taxi Demand}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\textwidth]{felony_demand_corr_borough.png}
+    \caption{Felony$\%$ vs Demand for each Borough}
+    \label{fig:felony_demand_cor_borough}
+\end{figure}
+
+Looking at Figure~\ref{fig:felony_demand_cor_borough}, we can see a moderately positive relationship between felony percentage and demand in Manhattan and Brooklyn. This means that total crime and felony percentage potentially interact with demand in slightly different ways. This is likely because felony crimes, in particular, are more likely to receive widespread media coverage, which can lead to people being more cautious around zones near the crime. This means that people in thus zones are more likely to spend money to get taxis for traveling rather than walking or using public transport in high felony rate zones. Considering Manhattan and Brooklyn have numerous tourist attractions and a vibrant night, it's unsurprising to observe positive correlation between felony percentage and demand.
+
+\section{Modelling}
+
+
+\subsection{Model Choices} 
+
+We are using 3 models: 1. Linear regression with L2 regulisation, 2. Random Forest Regressor, 3. Gradient Boosting Tree Regressor
+
+\begin{itemize}
+    \item Linear Regression was used as a baseline model due to it's simplicity and interoperability at capturing trends in the data.(We expect this to perform poorly)
+    \item Random forest regressor is chosen for it's ability to capture non-linear relationships that we've seen from our exploratory data analysis. It's ability to handle noise and outliers is needed to accurately predict demand across specific boroughs. Furthermore, Random forest enables the extraction of feature important metrics to asses the importance of crime variables in the prediction of demand.
+    \item GBTR is the most powerful model leveraging gradient boosting and regularization and hence will be used as the final model in a practical setting help predict demand for the TLC. 
+\end{itemize}
+
+\subsection{Model Features}  
+
+All models will be trained on the same features to ensure fair comparison in error analysis.
+
+Features:
+\begin{itemize}
+    \item Pickup zone(Frequency Encoded) and borough(One-Hot Encoded)
+    \item  Pick up hour, day and month of each trip (Cyclic Encoded)
+    \item  Total crime and the percentage of them being a felony in the trip zone.
+    \item  Weather data: temperature, dew point, wind speed, snowfall and rain.  
+\end{itemize}
+ 
+Assumptions:
+\begin{itemize}
+    \item We assume minor fluctuations in monthly crime rate from January to June during 2024 aren't significant enough to alter public perception of the safety of each zone. Therefore aggregated crime data from the full year of 2023 is used as a more stable basis to represent perceived danger levels of each zone when modeling relationships with taxi demand. 
+    \item We will also assume that weather is relatively uniform across NYC. As specific zone weather data is not available through Open-Meteo's API, we use weather data from Lower Manhattan as a basis for all zones. 
+\end{itemize}
+
+\section{Discussion}
+\subsection{Model Performance} 
+
+\begin{table}[H]
+    \centering
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{model_predictions.png}
+        \captionof{figure}{Total crime vs Demand for each Borough}
+        \label{fig:model_predictions}
+    \end{minipage}%
+    \hfill
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \begin{tabular}{lccc}
+            \toprule
+            & \multicolumn{3}{c}{\textbf{MAE}} \\ 
+            \textbf{Borough} & \textbf{LR} & \textbf{RFR} & \textbf{GBTR} \\ \midrule
+            Manhattan     & 47.74 & 42.84 & 31.93 \\
+            Queens        & 40.97 & 14.05 & 8.34  \\
+            Brooklyn      & 62.79 & 6.61  & 3.42  \\
+            Bronx         & 23.28 & 4.93  & 5.21  \\
+            Staten Island & 17.39 & 5.23  & 3.58  \\
+            \bottomrule
+        \end{tabular}
+        \caption{Performance of the models on the test set}
+        \label{tab:mae_performance}
+    \end{minipage}
+\end{table}
+
+
+
+We will use MAE(mean absolute error) due it its interoperability while also being less sensitive to outliers compared to other measurements such as RMSE. For our LR Model, looking at Table~\ref{tab:mae_performance}, the model clearly struggles at predictions and isn't fully able to capture the relationship of demand in each borough. From Figure~\ref{fig:model_predictions}, we can see the model greatly underfits the data and hence isn't able to concisely capture peak(7pm) and low(5am) demand hours. 
+
+Turning to our Random Forest Regressor model, we see significant improvements to prediction accuracies of every borough except Manhattan in Table~\ref{tab:mae_performance}. This is expected with the model being able to capture more complex non-linear relationships within data. The improvements aren't still good enough as the model still underfits the data, especially during low demand hours around 5am as shown in Figure~\ref{fig:model_predictions}. 
+
+From Table~\ref{tab:mae_performance}, Gradient Boosting Tree model outperforms all other models and improves in prediction in all boroughs, indicating powerful models are needed to fully capture the high dimensional and complex relationships within the data. This is evident in Figure~\ref{fig:model_predictions}, where we can the model able to capture low and high demand hours and trends of data with significantly lower MAE's for most boroughs in Table~\ref{tab:mae_performance}.
+
+\subsection{Feature Importance} 
+\begin{table}[H]
+\centering
+\caption{Top 5 Feature Importances for Random Forest and GBTR Model}
+
+\begin{tabular}{lcc}
+\toprule
+\textbf{Feature} & \textbf{Random Forest} & \textbf{GBTR} \\
+\midrule
+pickup\_borough\_idx   & 0.3652 & 0.1649 \\
+felony\_percentage     & 0.2098 & 0.2254 \\
+total\_crime\_at\_zone & 0.1814 & 0.2259 \\
+pickup\_hour\_sin       & 0.1070 & 0.0867 \\
+PULocationID           & 0.0890 & 0.2137 \\
+\bottomrule
+\label{tab:feature_importances_top5}
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:feature_importances_top5} supports our analysis with all significant and important features for both models being location and crime variables in the prediction of demand. This indicates that the models needed thoes variables to effectively capture the complex relationship between taxi demand and crime in different boroughs.
+
+\section{Recommendations}
+
+\begin{enumerate}
+    \item  The TLC can use the powerful GBTR model as a real-time driver allocation system as it's able to strongly capture trends and relationship in the data, shown in the modeling section. A location app could be quickly and easily developed to help redistribute idle drivers towards predicted high demand zones. These prediction will overall decrease passenger wait times and driver idle times to maximize efficiency and revenue for drivres.
+    \item The TlC should incorporate crime data into the driver app once developed, flagging zones with extremely high total crimes to help driver make safer decision while balancing their profit potentials.  Our analysis, which highlights different patterns in the relationship between demand and crime for each borough, can be used to provide drivers with risk-reward recommendations for each trip. This will improve drivers safety while also ensuring that vehicle supply aligns with realistic demands.
+
+
+
+\end{enumerate}
+
+\section{Conclusion}
+
+ In this report, we uncovered the unique and complex relationship between crime and taxi demands by analyzing each borough separately with the utilization of external crime data. With this approach, the GBTR model performed exceptionally with an overall MAE of 18.77 while succesfully capturing the broader trends of data. Furthermore, the inclusion of weather data helped make predictions more realistic for potential real-world use cases.
+
+ For future improvements, TLC may consider developing separate models for each borough to more accurately capture their unique relationships with crime and demand, enhacing both demand prediction and crime risk recommendations. Additionally, expanding crime data to include the most recent months could help identify significant shifts or pattern in crime for specific zones, for more accurate real-time assesment of safety levels.
+
+
+\clearpage
+
+% BEGIN REFERENCES SECTION
+\printbibliography
+\end{document}
+
+\bibliographystyle{plain}  % You can also use unsrt, alpha, abbrv, etc.
+\bibliography{references} 
